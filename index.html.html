@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mini-Game Sinh Học: Đột Biến & NST</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 10px;
+            color: #333;
+        }
+        .quiz-container {
+            max-width: 750px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.2);
+        }
+        header {
+            background: linear-gradient(120deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            text-align: center;
+            padding: 20px 10px;
+        }
+        h1 {
+            font-size: 1.8em;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+        .subtitle {
+            font-size: 1em;
+            opacity: 0.9;
+        }
+        .progress-container {
+            height: 6px;
+            background: rgba(255,255,255,0.3);
+            margin: 10px 20px;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+        .progress-bar {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #ffd89b, #19547b);
+            transition: width 0.5s ease;
+        }
+        #welcome-screen {
+            text-align: center;
+            padding: 30px 20px;
+            background: linear-gradient(135deg, #a8e6cf, #dcedc1);
+            color: #1b5e20;
+        }
+        #welcome-screen h2 {
+            font-size: 2em;
+            margin-bottom: 15px;
+        }
+        #welcome-screen p {
+            font-size: 1.1em;
+            margin: 15px 0;
+            line-height: 1.5;
+        }
+        #start-btn {
+            margin-top: 30px;
+            padding: 15px 40px;
+            font-size: 1.3em;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 60px;
+            cursor: pointer;
+            font-weight: 700;
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+        .timer-score {
+            display: flex;
+            justify-content: space-between;
+            padding: 0 20px;
+            margin: 10px 0;
+            font-size: 1.1em;
+            font-weight: 600;
+            color: #5f43b2;
+        }
+        .timer.safe { color: #5f43b2; }
+        .timer.warning { color: #f44336; font-weight: 700; }
+        .question-box {
+            margin: 15px;
+            background: #f8f9ff;
+            padding: 15px;
+            border-radius: 15px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+            border-left: 6px solid #667eea;
+        }
+        .question-image {
+            text-align: center;
+            margin: 15px 0;
+        }
+        .question-image img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 12px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+        }
+        .question-text {
+            font-size: 1.2em;
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 15px;
+            line-height: 1.5;
+        }
+        .options button {
+            display: block;
+            width: 100%;
+            padding: 16px 18px;
+            margin: 10px 0;
+            font-size: 1em;
+            text-align: left;
+            background: white;
+            border: 2px solid #e0e6ff;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .options button:hover:not(:disabled) {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.2);
+            border-color: #667eea;
+        }
+        .options button.correct {
+            background: linear-gradient(135deg, #a8e6cf, #dcedc1);
+            border-color: #4caf50;
+            color: #1b5e20;
+            font-weight: 600;
+        }
+        .options button.incorrect {
+            background: linear-gradient(135deg, #ff9a9e, #fecfef);
+            border-color: #f44336;
+            color: #b71c1c;
+            font-weight: 600;
+        }
+        .explanation {
+            margin-top: 15px;
+            padding: 12px;
+            background: linear-gradient(135deg, #fff1eb, #ace0f9);
+            border-radius: 10px;
+            border-left: 5px solid #ff9800;
+            font-size: 0.95em;
+            display: none;
+        }
+        .next-btn {
+            margin: 20px auto;
+            display: block;
+            padding: 14px 35px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 50px;
+            font-size: 1.2em;
+            cursor: pointer;
+            font-weight: 600;
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+            display: none;
+        }
+        .next-btn.enabled {
+            background: #4caf50;
+        }
+        .auto-advance-indicator {
+            margin-top: 20px;
+            padding: 10px;
+            font-size: 1.1em;
+            color: #f44336;
+            font-weight: 600;
+            text-align: center;
+            display: none;
+        }
+        .results {
+            text-align: center;
+            padding: 30px 20px;
+            background: linear-gradient(135deg, #84fab0, #8fd3f4);
+            color: white;
+            border-radius: 15px;
+            margin: 15px;
+        }
+        .results h2 { font-size: 2.2em; margin-bottom: 20px; }
+        .high-score { font-size: 1.3em; margin: 20px 0; }
+        .results button {
+            padding: 12px 30px;
+            background: #ff7e5f;
+            color: white;
+            border: none;
+            border-radius: 50px;
+            font-size: 1.1em;
+            cursor: pointer;
+            margin-top: 20px;
+        }
+        footer {
+            text-align: center;
+            padding: 15px;
+            color: white;
+            font-size: 0.85em;
+        }
+        @media (max-width: 480px) {
+            h1 { font-size: 1.6em; }
+            #welcome-screen h2 { font-size: 1.8em; }
+            #welcome-screen p { font-size: 1em; }
+            .question-text { font-size: 1.1em; }
+            .timer-score { font-size: 1em; }
+            .options button { font-size: 0.95em; padding: 16px 18px; }
+            body { padding: 5px; }
+        }
+    </style>
+</head>
+<body>
+<div class="quiz-container">
+    <header>
+        <h1>🧬 Đột Biến & Nhiễm Sắc Thể 🧬</h1>
+        <div class="subtitle">Mini-Game ôn tập Sinh học 12</div>
+        <div class="progress-container">
+            <div class="progress-bar" id="progress-bar"></div>
+        </div>
+    </header>
+
+    <div id="welcome-screen">
+        <h2>Chào mừng bạn đến với Mini-Game!</h2>
+        <p>Bạn sẽ có <strong>30 giây</strong> để trả lời mỗi câu hỏi.</p>
+        <p>Tổng cộng <strong>20 câu</strong> – cố gắng đạt điểm cao nhất nhé!</p>
+        <p>Điểm tối đa: <strong>200 điểm</strong></p>
+        <button id="start-btn">Bắt Đầu Ngay 🚀</button>
+    </div>
+
+    <div id="game-area" style="display:none;">
+        <div class="timer-score">
+            <div class="timer safe" id="timer">Thời gian: 30s</div>
+            <div id="score-board">Câu 1/20 | Điểm: 0 / 200</div>
+        </div>
+        <div id="quiz-area">
+            <div class="question-box">
+                <div class="question-image" id="question-image"></div>
+                <div class="question-text" id="question-text"></div>
+                <div class="options" id="options-container"></div>
+                <div class="explanation" id="explanation-text"></div>
+                <button class="next-btn" id="next-btn">Tiếp Tục ➜</button>
+                <div class="auto-advance-indicator" id="auto-advance-indicator">Tự động chuyển sau 5s...</div>
+            </div>
+        </div>
+
+        <div id="results-area" class="results" style="display:none;">
+            <h2>🎉 Chúc mừng hoàn thành! 🎉</h2>
+            <p id="final-score"></p>
+            <p class="high-score" id="high-score"></p>
+            <ul id="summary-list" style="list-style:none; margin:30px 0; font-size:1.3em;"></ul>
+            <button onclick="restartQuiz()">Chơi Lại Ngay</button>
+        </div>
+    </div>
+
+    <footer>Mini-Game được thiết kế với ❤️ dành cho các bạn học sinh lớp 12</footer>
+</div>
+
+<script>
+    function playCorrectSound() {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const notes = [784, 1046.50, 1318.51, 1567.98];
+        let time = ctx.currentTime;
+        notes.forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.frequency.value = freq;
+            osc.type = 'sine';
+            gain.gain.setValueAtTime(0, time);
+            gain.gain.linearRampToValueAtTime(0.3, time + 0.05);
+            gain.gain.exponentialRampToValueAtTime(0.01, time + 0.3);
+            osc.start(time);
+            osc.stop(time + 0.3);
+            time += 0.15;
+        });
+    }
+    function playIncorrectSound() {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.frequency.value = 200;
+        osc.type = 'square';
+        gain.gain.value = 0.4;
+        osc.start();
+        osc.stop(ctx.currentTime + 0.5);
+    }
+    function launchConfetti() {
+        confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 } });
+        setTimeout(() => {
+            confetti({ particleCount: 100, angle: 60, spread: 55, origin: { x: 0 } });
+            confetti({ particleCount: 100, angle: 120, spread: 55, origin: { x: 1 } });
+        }, 300);
+    }
+
+    const quizData = [
+    { id: 1, question: "Loại đột biến nào sau đây không phải là đột biến cấu trúc nhiễm sắc thể?", image: null, options: {A: "Đảo đoạn.", B: "Lặp đoạn.", C: "Chuyển đoạn.", D: "Đột biến điểm."}, answer: "D", explanation: "Đột biến điểm là đột biến gen (thay đổi một cặp nucleotide), không phải đột biến cấu trúc NST." },
+    { id: 2, question: "Loại đột biến nào sau đây làm giảm độ dài của nhiễm sắc thể?", image: "https://www.genome.gov/sites/default/files/media/images/tg/Deletion.jpg", options: {A: "Đảo đoạn.", B: "Lặp đoạn.", C: "Mất đoạn.", D: "Thêm một cặp nucleotit."}, answer: "C", explanation: "Mất đoạn (Deletion) làm giảm vật chất di truyền và độ dài của nhiễm sắc thể." },
+    { id: 3, question: "Loại đột biến nào sau đây làm tăng độ dài của nhiễm sắc thể?", image: "https://study.com/cimages/multimages/16/duplicate4.png", options: {A: "Đảo đoạn.", B: "Lặp đoạn.", C: "Mất đoạn.", D: "Thêm một cặp nucleotit."}, answer: "B", explanation: "Lặp đoạn (Duplication) làm tăng độ dài và số lượng gen trên nhiễm sắc thể." },
+    { id: 4, question: "Loại đột biến nào sau đây không làm thay đổi độ dài của nhiễm sắc thể?", image: "https://media.nagwa.com/187102325195/en/thumbnail_l.jpeg", options: {A: "Đảo đoạn.", B: "Lặp đoạn.", C: "Mất đoạn.", D: "Chuyển đoạn không tương hỗ."}, answer: "A", explanation: "Đảo đoạn (Inversion) chỉ làm thay đổi trình tự sắp xếp các gen, không làm thay đổi vật chất di truyền hay độ dài." },
+    { id: 5, question: "Loại đột biến nào sau đây không làm thay đổi số lượng gen của nhiễm sắc thể?", image: null, options: {A: "Đảo đoạn.", B: "Lặp đoạn.", C: "Mất đoạn.", D: "Chuyển đoạn không tương hỗ."}, answer: "A", explanation: "Đảo đoạn không làm mất hay thêm gen, chỉ sắp xếp lại vị trí gen." },
+    { id: 6, question: "NST số 1 có trình tự: ABCDEGH. Sau đột biến: ABGEDCH. Đây là dạng đột biến:", image: null, options: {A: "Mất đoạn NST.", B: "Lặp đoạn NST.", C: "Chuyển đoạn NST.", D: "Đảo đoạn NST."}, answer: "D", explanation: "Trình tự bị đảo ngược một đoạn." },
+    { id: 7, question: "Sự tiếp hợp và trao đổi chéo không cân giữa các đoạn crômatit cùng nguồn gốc trong cặp NST tương đồng sẽ dẫn tới dạng đột biến:", image: null, options: {A: "Mất cặp và thêm cặp nuclêôtit.", B: "Đảo đoạn NST.", C: "Mất đoạn và lặp đoạn NST.", D: "Chuyển đoạn NST."}, answer: "C", explanation: "Trao đổi chéo không cân tạo mất đoạn và lặp đoạn." },
+    { id: 8, question: "Khi nói về đột biến NST, điều nhận xét nào sau đây là đúng nhất?", image: null, options: {A: "Đột biến NST là những biến đổi về cấu trúc hoặc số lượng của NST", B: "Đột biến cấu trúc có 4 dạng là mất đoạn, thêm đoạn, đảo đoạn, chuyển đoạn.", C: "Tất cả các đột biến NST đều gây chết hoặc làm cho sinh vật giảm sức sống.", D: "Đột biến NST là nguồn nguyên liệu chủ yếu của quá trình tiến hoá."}, answer: "A", explanation: "Đây là khái niệm chính xác nhất." },
+    { id: 9, question: "Các phát biểu nào sau đây đúng với đột biến đảo đoạn nhiễm sắc thể? (1) Làm thay đổi trình tự phân bố gen trên NST. (2) Làm giảm hoặc tăng số lượng gen trên NST. (3) Làm thay đổi thành phần gen. (4) Có thể làm giảm khả năng sinh sản.", image: null, options: {A: "(1), (4).", B: "(2), (3).", C: "(1), (2).", D: "(2), (4)"}, answer: "A", explanation: "Đảo đoạn chỉ thay đổi trình tự, không thay đổi số lượng gen." },
+    { id: 10, question: "Hiện tượng 3n hoặc 5n (ví dụ lúa không hạt, dưa hấu không hạt) là ví dụ của?", image: null, options: {A: "Lệch bội.", B: "Đa bội lẻ.", C: "Đa bội chẵn.", D: "Dị bội."}, answer: "B", explanation: "Thể đa bội lẻ thường bất thụ." },
+    { id: 11, question: "Người ta có thể sử dụng dạng đột biến cấu trúc nào sau đây để loại bỏ những gen không mong muốn ra khỏi NST trong chọn giống cây trồng?", image: null, options: {A: "Đột biến chuyển đoạn NST", B: "Đột biến mất đoạn NST", C: "Đột biến đảo đoạn NST", D: "Đột biến lặp đoạn NST"}, answer: "B", explanation: "Mất đoạn nhỏ giúp loại bỏ gen không mong muốn." },
+    { id: 12, question: "Ở ruồi giấm 2n = 8, số lượng NST của thể ba nhiễm là:", image: "https://www.researchgate.net/publication/233825494/figure/fig6/AS:646827548364801@1531227113085/Karyotype-of-a-patient-with-trisomy-21.png", options: {A: "9.", B: "10.", C: "7.", D: "6"}, answer: "A", explanation: "2n + 1 = 9." },
+    { id: 13, question: "Các dạng côn trùng mang đột biến chuyển đoạn NST dùng phòng trừ sâu hại bằng biện pháp di truyền:", image: null, options: {A: "có khả năng lây bệnh cho các cá thể khác trong quần thể.", B: "có sức sống bình thường nhưng bị mất hoặc giảm đáng kể khả năng sinh sản.", C: "có khả năng sinh sản bình thường nhưng sức sống yếu.", D: "có sức sống và khả năng sinh sản bình thường."}, answer: "B", explanation: "Dùng để kiểm soát quần thể bằng cách giảm sinh sản." },
+    { id: 14, question: "Kí hiệu bộ NST nào sau đây dùng để chỉ thể 3 nhiễm?", image: null, options: {A: "2n + 1.", B: "2n – 1.", C: "2n + 2.", D: "2n – 2."}, answer: "A", explanation: "Thể ba nhiễm = 2n + 1." },
+    { id: 15, question: "Bệnh Down ở người xảy ra là do trong tế bào sinh dưỡng:", image: null, options: {A: "có 3 NST ở cặp số 12.", B: "có 1 NST ở cặp số 12.", C: "có 3 NST ở cặp số 21.", D: "có 3 NST ở cặp giới tính."}, answer: "C", explanation: "Thể ba ở cặp NST 21." },
+    { id: 16, question: "Đột biến nào sau đây gây bệnh ung thư máu ở người?", image: null, options: {A: "Mất đoạn đầu trên NST số 21.", B: "Lặp đoạn giữa trên NST số 23.", C: "Đảo đoạn trên NST giới tính X.", D: "Chuyển đoạn giữa NST số 9 và NST số 22."}, answer: "D", explanation: "Tạo NST Philadelphia." },
+    { id: 17, question: "Dạng đột biến nào dưới đây được ứng dụng trong sản xuất rượu bia?", image: null, options: {A: "Lặp đoạn NST ở lúa mạch làm tăng hoạt tính enzyme amylase thuỷ phân tinh bột.", B: "Mất đoạn trên NST của cây đậu Hà Lan.", C: "Lặp đoạn trên NST X của ruồi giấm làm thay đổi hình dạng của mắt.", D: "Lặp đoạn trên NST của cây đậu Hà Lan."}, answer: "A", explanation: "Tăng khả năng phân giải tinh bột." },
+    { id: 18, question: "Đột biến số lượng NST bao gồm:", image: null, options: {A: "lặp đoạn và đảo đoạn NST.", B: "đột biến lệch bội và chuyển đoạn NST.", C: "đột biến đa bội và mất đoạn NST.", D: "đột biến đa bội và đột biến lệch bội trên NST."}, answer: "D", explanation: "Đa bội và lệch bội." },
+    { id: 19, question: "Kí hiệu bộ NST dưới đây được dùng để chỉ thể tứ bội là:", image: null, options: {A: "3n.", B: "4n.", C: "2n + 1.", D: "2n – 1."}, answer: "B", explanation: "4n là thể tứ bội." },
+    { id: 20, question: "Dạng đột biến nào dưới đây không phải đột biến cấu trúc NST?", image: "https://microbenotes.com/wp-content/uploads/2021/03/Chromosomal-Mutations.jpeg", options: {A: "Mất đoạn.", B: "Lệch bội.", C: "Đảo đoạn.", D: "Chuyển đoạn."}, answer: "B", explanation: "Lệch bội là đột biến số lượng." }
+];
+
+    let currentQuestionIndex = 0;
+    let score = 0;
+    let resultsHistory = [];
+    let timerInterval;
+    let advanceTimeout;
+    const timeoutDelay = 5000;
+    const totalQuestions = quizData.length;
+
+    const welcomeScreen = document.getElementById('welcome-screen');
+    const gameArea = document.getElementById('game-area');
+    const progressBar = document.getElementById('progress-bar');
+    const timerElement = document.getElementById('timer');
+    const scoreBoard = document.getElementById('score-board');
+    const quizArea = document.getElementById('quiz-area');
+    const resultsArea = document.getElementById('results-area');
+    const questionTextElement = document.getElementById('question-text');
+    const questionImageElement = document.getElementById('question-image');
+    const optionsContainer = document.getElementById('options-container');
+    const explanationTextElement = document.getElementById('explanation-text');
+    const nextBtn = document.getElementById('next-btn');
+    const autoAdvanceIndicator = document.getElementById('auto-advance-indicator');
+    const finalScoreElement = document.getElementById('final-score');
+    const highScoreElement = document.getElementById('high-score');
+    const summaryList = document.getElementById('summary-list');
+
+    nextBtn.addEventListener('click', () => {
+        if (nextBtn.classList.contains('enabled')) advanceQuestion();
+    });
+
+    document.getElementById('start-btn').addEventListener('click', startGame);
+
+    function advanceQuestion() {
+        currentQuestionIndex++;
+        nextBtn.style.display = 'none';
+        nextBtn.classList.remove('enabled');
+        autoAdvanceIndicator.style.display = 'none';
+        clearTimeout(advanceTimeout);
+        optionsContainer.style.pointerEvents = 'auto';
+        showQuestion();
+    }
+
+    function startGame() {
+        welcomeScreen.style.display = 'none';
+        gameArea.style.display = 'block';
+        restartQuiz();
+    }
+
+    function startTimer() {
+        let timeLeft = 30;
+        timerElement.textContent = `Thời gian: ${timeLeft}s`;
+        timerElement.className = 'timer safe';
+        clearInterval(timerInterval);
+        timerInterval = setInterval(() => {
+            timeLeft--;
+            timerElement.textContent = `Thời gian: ${timeLeft}s`;
+            if (timeLeft <= 10) timerElement.className = 'timer warning';
+            else timerElement.className = 'timer safe';
+            if (timeLeft <= 0) {
+                clearInterval(timerInterval);
+                handleTimeout();
+            }
+        }, 1000);
+    }
+
+    function handleTimeout() {
+        playIncorrectSound();
+        handleAnswer(false, null, quizData[currentQuestionIndex]);
+        autoAdvanceIndicator.style.display = 'block';
+        let countdown = 5;
+        autoAdvanceIndicator.textContent = `Tự động chuyển sau ${countdown}s...`;
+        const countInt = setInterval(() => {
+            countdown--;
+            autoAdvanceIndicator.textContent = `Tự động chuyển sau ${countdown}s...`;
+            if (countdown <= 0) clearInterval(countInt);
+        }, 1000);
+        advanceTimeout = setTimeout(advanceQuestion, timeoutDelay);
+    }
+
+    function updateProgress() {
+        const percent = (currentQuestionIndex / totalQuestions) * 100;
+        progressBar.style.width = percent + '%';
+    }
+
+    function updateScoreBoard() {
+        scoreBoard.textContent = `Câu ${currentQuestionIndex + 1}/${totalQuestions} | Điểm: ${score} / 200`;
+    }
+
+    function showQuestion() {
+        if (currentQuestionIndex >= totalQuestions) {
+            showResults();
+            return;
+        }
+        const q = quizData[currentQuestionIndex];
+        updateScoreBoard();
+        updateProgress();
+        startTimer();
+        questionTextElement.innerHTML = `Câu ${q.id}: ${q.question}`;
+        if (q.image) {
+            questionImageElement.innerHTML = `<img src="${q.image}" alt="Hình minh họa">`;
+            questionImageElement.style.display = 'block';
+        } else {
+            questionImageElement.innerHTML = '';
+            questionImageElement.style.display = 'none';
+        }
+        optionsContainer.innerHTML = '';
+        explanationTextElement.style.display = 'none';
+        nextBtn.style.display = 'none';
+        autoAdvanceIndicator.style.display = 'none';
+
+        Object.keys(q.options).forEach(key => {
+            const btn = document.createElement('button');
+            btn.textContent = `[${key}] ${q.options[key]}`;
+            btn.setAttribute('data-answer', key);
+            btn.onclick = () => handleAnswer(key === q.answer, key, q);
+            optionsContainer.appendChild(btn);
+        });
+    }
+
+    function handleAnswer(isCorrect, selectedAnswer, q) {
+        clearInterval(timerInterval);
+        clearTimeout(advanceTimeout);
+        optionsContainer.style.pointerEvents = 'none';
+        if (isCorrect) {
+            playCorrectSound();
+            score += 10;
+        } else {
+            playIncorrectSound();
+        }
+        document.querySelectorAll('#options-container button').forEach(btn => {
+            btn.disabled = true;
+            if (btn.getAttribute('data-answer') === q.answer) btn.classList.add('correct');
+            else if (btn.getAttribute('data-answer') === selectedAnswer && selectedAnswer) btn.classList.add('incorrect');
+        });
+        resultsHistory.push({isCorrect});
+        updateScoreBoard();
+        explanationTextElement.innerHTML = `<span style="color:#667eea;font-weight:600;">Đáp án đúng: [${q.answer}]</span><br>${q.explanation}`;
+        explanationTextElement.style.display = 'block';
+        nextBtn.style.display = 'block';
+        nextBtn.classList.add('enabled');
+    }
+
+    function showResults() {
+        clearInterval(timerInterval);
+        clearTimeout(advanceTimeout);
+        launchConfetti();
+        const correct = resultsHistory.filter(r => r.isCorrect).length;
+        quizArea.style.display = 'none';
+        finalScoreElement.textContent = `Bạn trả lời đúng ${correct}/${totalQuestions} câu • Tổng điểm: ${score}/200`;
+        let high = localStorage.getItem('bioQuizHighScore') || 0;
+        if (score > high) {
+            high = score;
+            localStorage.setItem('bioQuizHighScore', score);
+        }
+        highScoreElement.textContent = `🏆 Điểm cao nhất: ${high}/200`;
+        let msg = score >= 180 ? 'Xuất sắc tuyệt đối! 🌟' : score >= 140 ? 'Giỏi lắm! 💪' : score >= 100 ? 'Khá tốt! 📚' : 'Cố gắng hơn nhé! ❤️';
+        summaryList.innerHTML = `<li>✅ Đúng: <strong>${correct}</strong></li><li>❌ Sai/Hết giờ: <strong>${totalQuestions-correct}</strong></li><li style="margin-top:20px;font-size:1.4em;">${msg}</li>`;
+        resultsArea.style.display = 'block';
+    }
+
+    function restartQuiz() {
+        currentQuestionIndex = 0;
+        score = 0;
+        resultsHistory = [];
+        progressBar.style.width = '0%';
+        quizArea.style.display = 'block';
+        resultsArea.style.display = 'none';
+        showQuestion();
+    }
+</script>
+</body>
+</html>
